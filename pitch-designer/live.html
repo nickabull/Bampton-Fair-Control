@@ -94,8 +94,10 @@ html:fullscreen{overflow:auto;background:var(--ink)}
   html:fullscreen .shell{height:auto;flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
   html:fullscreen .mapwrap,html:fullscreen aside{min-height:0}
 }
+
+#facilityPilot[hidden],#facilityEditor[hidden]{display:none!important}
 </style></head><body>
-<header><div><small>BAMPTON TOWN COUNCIL · DEVELOPMENT</small><h1>FAIR PITCH DESIGNER</h1></div><div class="row"><div class="tag">V15.3.1 · FULL SCREEN</div><a id="fairDashboardLink" href="https://www.bamptoncharterfair.org.uk/fair-dashboard" target="_top" rel="noopener" title="Return to Fair Dashboard" style="display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:9px 12px;border-radius:8px;background:#292e32;color:white;border:1px solid #eee;text-decoration:none;font-weight:800">⌂ Fair Dashboard</a><button id="refreshDesigner" type="button" title="Reload only the embedded map, not the Wix page" style="background:#111417;color:#fff;border:1px solid #fff;padding:9px 12px;white-space:nowrap">↻ Refresh Map</button><button id="designerFullscreen" type="button" aria-pressed="false" title="Fill the screen with the Pitch Designer" hidden>⛶ Full screen</button></div></header><div id="designerFullscreenStatus" role="status" hidden></div>
+<header><div><small>BAMPTON TOWN COUNCIL · DEVELOPMENT</small><h1>FAIR PITCH DESIGNER</h1></div><div class="row"><div class="tag">V15.4 PREVIEW · WIX MARQUEE PILOT</div><a id="fairDashboardLink" href="https://www.bamptoncharterfair.org.uk/fair-dashboard" target="_top" rel="noopener" title="Return to Fair Dashboard" style="display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:9px 12px;border-radius:8px;background:#292e32;color:white;border:1px solid #eee;text-decoration:none;font-weight:800">⌂ Fair Dashboard</a><button id="refreshDesigner" type="button" title="Reload only the embedded map, not the Wix page" style="background:#111417;color:#fff;border:1px solid #fff;padding:9px 12px;white-space:nowrap">↻ Refresh Map</button><button id="designerFullscreen" type="button" aria-pressed="false" title="Fill the screen with the Pitch Designer" hidden>⛶ Full screen</button></div></header><div id="designerFullscreenStatus" role="status" hidden></div>
 <div class="shell">
 <aside class="left"><div class="section-title">Private OS MasterMap</div><div class="os-load"><label for="osLocalFile">Load your council-licensed local map file (SVG)</label><input id="osLocalFile" type="file" accept=".svg,image/svg+xml"/><div id="osLocalStatus" class="small muted" role="status">V9 full Fair route: Brook Street, Castle Street, Luke Street to the War Memorial. Load your local SVG. OpenStreetMap fallback remains available. Optionally remember it only in this browser, never GitHub or Wix CMS.</div><button id="rememberOs" class="secondary" type="button" style="width:100%;margin:8px 0">Remember OS map on this device</button>
 <button id="forgetOs" class="ghost" type="button" style="width:100%;margin:4px 0">Forget locally remembered OS map</button>
@@ -121,8 +123,14 @@ html:fullscreen{overflow:auto;background:var(--ink)}
 </select></div>
 <button id="addFacility" type="button" style="width:100%">+ Add selected facility</button>
 <div class="status" id="facilityStatus">No facility selected. Select a type, then add it.</div>
-<div id="facilityList" aria-label="Placed facilities"></div>
-<div id="facilityEditor" hidden style="display:none">
+<div id="facilityList" aria-label="Placed facilities"></div><section class="field" id="facilityPilot" hidden aria-label="Wix marquee save pilot">
+  <h3 class="section-title">Wix Preview · fictional marquee only</h3>
+  <div class="row"><button type="button" id="addPilotMarquee">Add test marquee</button>
+  <button type="button" id="loadPilotMarquee" class="secondary">Load test from Wix</button>
+  <button type="button" id="savePilotMarquee" class="secondary">Save test to Wix</button></div>
+  <p class="status" id="facilityPilotStatus" role="status">Connecting to Wix Preview…</p>
+</section>
+<div id="facilityEditor" hidden>
 <div class="field"><label for="facilityName">Facility name</label><input id="facilityName" maxlength="100"></div>
 <div class="dims"><div class="field"><label for="facilityWidth">Width (m)</label><input id="facilityWidth" type="number" min=".5" max="200" step=".5"></div><div class="field"><label for="facilityDepth">Depth (m)</label><input id="facilityDepth" type="number" min=".5" max="200" step=".5"></div></div>
 <div class="field"><label for="facilityAngle">Rotation (degrees)</label><input id="facilityAngle" type="number" min="-360" max="360" step="5"></div>
@@ -186,7 +194,7 @@ function status(message,warning=false){const el=$('syncStatus');el.textContent=m
 function request(action,payload){const requestId='rq-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);return new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{requests.delete(requestId);reject(new Error('Wix bridge not connected or timed out'))},18000);requests.set(requestId,{resolve,reject,timeout});window.parent.postMessage({type:'PITCH_REQUEST',action,requestId,payload},'*')});}
 window.addEventListener('message',event=>{if(event.source!==window.parent)return;const data=event.data;if(!data)return;
 if(data.type==='PITCH_BRIDGE_READY'){status('Wix bridge detected. Load pitches or save a selected pitch.');return;}
-if(data.type==='PITCH_ERROR'||data.type==='PITCH_LIST'||data.type==='PITCH_SAVED'||data.type==='PITCH_OBSTACLES'){
+if(data.type==='PITCH_ERROR'||data.type==='PITCH_LIST'||data.type==='PITCH_SAVED'||data.type==='PITCH_OBSTACLES'||data.type==='PITCH_FACILITY_PILOT'){
 const reply=data.payload;if(!reply)return;const pending=requests.get(reply.requestId);if(!pending)return;clearTimeout(pending.timeout);requests.delete(reply.requestId);if(data.type==='PITCH_ERROR')pending.reject(new Error(reply.code||'Save failed'));else pending.resolve({type:data.type,...reply});}
 });
 const base=[50.99008,-3.48538];let pitches=[],selected=null,layers={},obstacles=[];
@@ -1146,7 +1154,7 @@ $('export').onclick=()=>{const out=JSON.stringify({prototype:true,source:'browse
 
 // FAIR FACILITIES V1: a separate browser-local layer. NEVER mixed into Wix stall allocations.
 // Stable-type identifiers will allow future Jobs Matrix references after a reviewed migration.
-const FACILITY_STORE='bamptonFair.facilities.draft.v1';
+const FACILITY_STORE='bamptonFair.facilities.wixPilot.v1';
 const FACILITY_TYPES={
  craft_marquee:{label:'Craft Marquee',w:12,d:6,icon:'🎪',colour:'#8c55c6'},
  children_marquee:{label:"Children's Zone Marquee",w:12,d:6,icon:'🎈',colour:'#d45ba1'},
@@ -1157,7 +1165,7 @@ const FACILITY_TYPES={
  newton_square:{label:'Newton Square',w:6,d:6,icon:'📍',colour:'#4d9e87'}
 };
 let facilities=[],selectedFacility=null,placingFacility=false;
-const FACILITY_COUNTER_KEY='bamptonFair.facilities.nextCode.v1';
+const FACILITY_COUNTER_KEY='bamptonFair.facilities.wixPilotCounter.v1';
 let facilityCounter=1;
 try{const stored=Number(localStorage.getItem(FACILITY_COUNTER_KEY));if(Number.isSafeInteger(stored)&&stored>0)facilityCounter=stored;}catch(_e){}
 function facilityCodeNumber(code){const match=/^F-(\d{3,})$/.exec(String(code||''));return match?Number(match[1]):null;}
@@ -1179,7 +1187,8 @@ try{localStorage.setItem(FACILITY_COUNTER_KEY,String(facilityCounter));localStor
 const facilityLayer=L.layerGroup().addTo(map);
 function saveFacilities(){
  try{localStorage.setItem(FACILITY_STORE,JSON.stringify(facilities));}
- catch(_e){$('facilityStatus').textContent='Browser storage unavailable; export your draft before leaving.';}
+ catch(_e){$('facilityStatus').textContent='Browser storage unavailable.';}
+ if(!$('facilityPilot').hidden){updatePilotControls();if(!pilotBusy)pilotStatus(statusOfPilotDraft());}
 }
 function facilityCurrent(){return facilities.find(x=>x.id===selectedFacility);}
 function displayFacilities(){
@@ -1192,7 +1201,7 @@ function displayFacilities(){
   b.append(strong,tiny);b.onclick=()=>{selectedFacility=f.id;selected=null;placingFacility=false;toggleMove(false);render();displayFacilities();};
   list.append(b);
  }
- const f=facilityCurrent();$('facilityEditor').hidden=true;
+ const f=facilityCurrent();$('facilityEditor').hidden=!f;
  if(f){
   $('facilityName').value=f.name;$('facilityWidth').value=f.front;
   $('facilityDepth').value=f.depth;$('facilityAngle').value=f.angle;
@@ -1299,6 +1308,87 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&placingFacility){placingFacility=false;displayFacilities();drawFacilities();}
 });
 displayFacilities();drawFacilities();
+
+
+const pilotName='TEST ONLY — Turnip Heist Marquee';
+const pilotCode='F-999';
+const pilotId='fairfacility-2099-f-999';
+let pilotBusy=false;
+function pilotStatus(message){
+ $('facilityPilotStatus').textContent=message;
+}
+function pilotDraft(){return facilities.find(f=>f.id===pilotId);}
+function pilotGeometry(f){
+ const [easting,northing]=proj4('EPSG:4326','EPSG:27700',[f.lng,f.lat]);
+ const rounded=n=>Math.round(n*100)/100;
+ return {easting:rounded(easting),northing:rounded(northing),frontageM:f.front,depthM:f.depth,rotationDeg:f.angle};
+}
+function samePilotGeometry(a,b){
+ return a&&b&&['easting','northing','frontageM','depthM','rotationDeg'].every(k=>a[k]===b[k]);
+}
+function statusOfPilotDraft(){
+ const f=pilotDraft();
+ if(!f)return 'No test marquee in this browser.';
+ if(!f.updatedAt)return 'Local draft only. Not saved to Wix.';
+ return samePilotGeometry(pilotGeometry(f),f.savedGeometry)?'Saved to Wix · fictional test only.':'Local changes not yet saved to Wix.';
+}
+function updatePilotControls(){
+ $('addPilotMarquee').disabled=pilotBusy||!!pilotDraft();
+ $('loadPilotMarquee').disabled=pilotBusy;
+ $('savePilotMarquee').disabled=pilotBusy||!pilotDraft()||placingFacility;
+}
+function displayPilot(f){
+ selectedFacility=f.id;selected=null;placingFacility=false;toggleMove(false);
+ saveFacilities();render();displayFacilities();updatePilotControls();
+}
+function friendlyPilotError(code){
+ if(code==='FACILITY_CHANGED_RELOAD')return 'Another session changed this test. Your draft is still here. Load the Wix copy before saving again.';
+ if(code==='FACILITY_CODE_EXISTS')return 'The test already exists in Wix. Load it before saving again.';
+ if(code==='FACILITY_SAVED_AUDIT_INCOMPLETE_RECONCILE')return 'Wix wrote the test but could not confirm its audit entry. Do not retry the save; load the Wix copy first.';
+ if(code==='PILOT_OUTSIDE_BAMPTON')return 'Move the test marquee back into the Bampton area.';
+ return 'Wix could not confirm the operation ('+code+'). Your local draft is still here.';
+}
+$('addPilotMarquee').onclick=()=>{
+ if(pilotDraft()||pilotBusy)return;
+ const f={id:pilotId,code:pilotCode,type:'craft_marquee',name:pilotName,lat:base[0]+.001,lng:base[1],front:12.35,depth:6.45,angle:17.5,status:'DRAFT',eventYear:2099};
+ facilities.push(f);displayPilot(f);map.setView([f.lat,f.lng],19);pilotStatus(statusOfPilotDraft());
+};
+$('loadPilotMarquee').onclick=async()=>{
+ if(pilotBusy)return;
+ const before=pilotDraft();
+ pilotBusy=true;updatePilotControls();pilotStatus('Reading the shared test from Wix…');
+ try{
+  const {facility:f}=await request('facilityPilotList',{});
+  if(!f){pilotStatus('No test saved in Wix yet. Your local draft is unchanged.');return;}
+  if(f.id!==pilotId||f.name!==pilotName||f.eventYear!==2099||!f.updatedAt)throw new Error('INVALID_PILOT_RECORD');
+  if(before&&(!before.updatedAt||!samePilotGeometry(pilotGeometry(before),before.savedGeometry))&&
+    !confirm('Replace this browser’s fictional test draft with the Wix copy?')){pilotStatus(statusOfPilotDraft());return;}
+  const [lng,lat]=proj4('EPSG:27700','EPSG:4326',[f.easting,f.northing]);
+  const geometry={easting:f.easting,northing:f.northing,frontageM:f.frontageM,depthM:f.depthM,rotationDeg:f.rotationDeg};
+  if(![lat,lng,...Object.values(geometry)].every(Number.isFinite))throw new Error('INVALID_PILOT_GEOMETRY');
+  const local={id:pilotId,code:pilotCode,type:'craft_marquee',name:pilotName,lat,lng,front:f.frontageM,depth:f.depthM,angle:f.rotationDeg,eventYear:2099,status:'DRAFT',updatedAt:f.updatedAt,savedGeometry:geometry};
+  facilities=facilities.filter(x=>x.id!==pilotId);facilities.push(local);
+  displayPilot(local);map.setView([lat,lng],19);pilotStatus(statusOfPilotDraft());
+ }catch(e){pilotStatus(friendlyPilotError(e.message));}finally{pilotBusy=false;updatePilotControls();}
+};
+$('savePilotMarquee').onclick=async()=>{
+ const f=pilotDraft();if(!f||pilotBusy||placingFacility)return;
+ const geometry=pilotGeometry(f);
+ pilotBusy=true;updatePilotControls();pilotStatus('Saving the fictional test to Wix…');
+ try{
+  const {facility:record}=await request('facilityPilotSave',{geometry,expectedUpdatedAt:f.updatedAt||null});
+  if(record?.id!==pilotId||!record.updatedAt||record.name!==pilotName||
+    !samePilotGeometry(geometry,record))throw new Error('SAVE_NOT_VERIFIED');
+  if(pilotDraft()===f){f.updatedAt=record.updatedAt;f.savedGeometry=geometry;saveFacilities();}
+  pilotStatus(statusOfPilotDraft());
+ }catch(e){pilotStatus(friendlyPilotError(e.message));}finally{pilotBusy=false;updatePilotControls();}
+};
+request('facilityPilotReady',{}).then(r=>{
+ if(r.enabled!==true)return;
+ $('facilityPilot').hidden=false;
+ $('addFacility').disabled=true; // Use the single clearly marked fiction.
+ pilotStatus(statusOfPilotDraft());updatePilotControls();
+}).catch(()=>{ /* Candidate UI stays hidden if Wix Preview/member access is absent. */ });
 
 render();scheduleMapResize(); // V11: fixed overlay label hidden unless selected and zoomed in; polygon always scales.
 const designerFullscreenButton=$('designerFullscreen');
