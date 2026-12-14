@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bampton Fair | Pitch Designer V15.6</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyo3E8zGdDHg5xg=" crossorigin="">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
 #pitchSizing{color:#f8fafc;background:#191d21;border:1px solid #f58220;border-radius:14px;padding:20px;width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);box-shadow:0 14px 50px #0009}
 #pitchSizing::backdrop{background:#0008}
@@ -29,6 +29,7 @@
 #map .leaflet-map-pane{z-index:400}
 #map .leaflet-tile-pane{z-index:200}
 #map .leaflet-overlay-pane{z-index:400}
+#map .leaflet-overlay-pane > svg path.leaflet-interactive{pointer-events:visiblePainted}
 #map .leaflet-shadow-pane{z-index:500}
 #map .leaflet-marker-pane{z-index:600}
 #map .leaflet-tooltip-pane{z-index:650}
@@ -636,7 +637,7 @@ function openPitchSizing(id){
  cancelPitchClick();
  const pitch=pitches.find(q=>q.id===id),dialog=$('pitchSizing');
  if(!pitch||dialog.open)return;
- map.closePopup();map.closeTooltip();choose(id);
+ map.closePopup();layers[id]?.poly?.closeTooltip();choose(id);
  pitchSizingId=id;
  $('pitchSizeTitle').textContent='Edit size · '+pitch.code;
  $('pitchSizeFront').value=pitch.front;
@@ -671,7 +672,7 @@ $('pitchSizing').addEventListener('close',()=>{pitchSizingId=null;});
 function openPitchDetailsPopup(p,latlng){
  selectedFacility=null;placingFacility=false;displayFacilities();
  if(selected!==p.id){selected=p.id;toggleMove(false);render();}
- map.closeTooltip();
+ layers[p.id]?.poly?.closeTooltip();
  const box=document.createElement('div');box.className='pitch-summary';
  const title=document.createElement('strong');title.textContent=p.code+' · '+groupMeta(groupFor(p)).label;
  const trader=document.createElement('div');trader.textContent=p.trader||'Unallocated';
