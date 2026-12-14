@@ -39,7 +39,16 @@ h1{font-size:clamp(32px,5.5vw,58px);line-height:1.06;margin:16px 0 15px;font-wei
 .card.pending .action{background:#555;color:#f0f0f0;border-color:#777;cursor:not-allowed}
 .note{font-size:13px;color:#252525;margin:20px 0 0;font-weight:700;line-height:1.5}
 @media(max-width:700px){.hero{padding:20px 16px 22px}.workspace{padding:18px 14px 27px}.grid{grid-template-columns:1fr}.card{min-height:210px;padding:19px}.status{font-size:12px}.card h2{font-size:23px}}
-</style></head><body><main>
+.overview-dialog{width:min(1130px,calc(100% - 24px));height:min(820px,90vh);max-width:none;max-height:none;padding:0;border:2px solid #ffae48;border-radius:14px;background:#15191c;color:#fff;overflow:hidden}
+.overview-dialog::backdrop{background:#000b}
+.overview-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;background:#101010}
+.overview-dialog iframe{display:block;border:0;width:100%;height:calc(100% - 56px)}
+</style></head><body>
+<dialog class="overview-dialog" id="overviewDialog" aria-labelledby="overviewLabel">
+ <div class="overview-bar"><strong id="overviewLabel">Fair at a Glance · Preview</strong><form method="dialog"><button class="reset-order" type="submit" autofocus>Close preview</button></form></div>
+ <iframe id="overviewFrame" title="Fair at a Glance interactive preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+</dialog>
+<main>
 <section class="hero">
 <div class="head"><div class="eyebrow">📻 Bampton Town Council · Fair management</div><div class="header-actions"><div class="status" id="status">Checking access…</div><button id="refreshDashboard" class="refresh" type="button" title="Reload only this dashboard without leaving the Wix page">↻ REFRESH DASHBOARD</button></div></div>
 <h1>Fair Dashboard</h1>
@@ -58,14 +67,25 @@ const TOOLS=[
  {key:'designer',icon:'🗺️',title:'Stall Designer',description:'Plan the street layout, place and adjust pitches, view stall locations on the map and prepare the Fair site.',button:'OPEN STALL DESIGNER'},
  {key:'jobs',icon:'📋',title:'Jobs Matrix',description:'See what needs doing before Fair Day, who is responsible, deadlines, progress and outstanding tasks.',button:'OPEN JOBS MATRIX'},
  {key:'applications',icon:'📝',title:'Stall Application Form',description:'Open the application form used to submit a request for a stall at the Fair.',button:'OPEN APPLICATION FORM'},
- {key:'approvals',icon:'✅',title:'Applications & Approvals',description:'Review submitted stallholder records, correct details, approve applications and prepare them for allocation.',button:'REVIEW APPLICATIONS'}
+ {key:'approvals',icon:'✅',title:'Applications & Approvals',description:'Review submitted stallholder records, correct details, approve applications and prepare them for allocation.',button:'REVIEW APPLICATIONS'},
+ {key:'overviewPreview',icon:'📊',title:'Fair at a Glance',description:'Preview pitch occupancy, the stall mix and outstanding follow-ups. Fictional data only.',button:'OPEN DASHBOARD PREVIEW'}
 ];
 const root=document.getElementById('cards');
+const overviewDialog=document.getElementById('overviewDialog');
+const overviewFrame=document.getElementById('overviewFrame');
+const OVERVIEW_PREVIEW='https://nickabull.github.io/Tiverton-Town-Control-Centre/bampton-fair-at-a-glance-preview.html';
+function canOpenPreview(){return access.permitted?.approvals===true;}
+function openPreview(){
+ if(!canOpenPreview()||overviewDialog.open)return;
+ overviewFrame.src=OVERVIEW_PREVIEW;
+ overviewDialog.showModal();
+}
+overviewDialog.addEventListener('close',()=>overviewFrame.removeAttribute('src'));
 document.getElementById('refreshDashboard').addEventListener('click',()=>window.location.reload());
 let access={permitted:{}},links={},draggedKey=null;
 const DEFAULTS={
- SUPER_ADMIN:['approvals','control','designer','jobs','applications'],
- FAIR_ORGANISER:['approvals','designer','jobs','control','applications'],
+ SUPER_ADMIN:['approvals','overviewPreview','control','designer','jobs','applications'],
+ FAIR_ORGANISER:['approvals','overviewPreview','designer','jobs','control','applications'],
  CONTROL_ROOM:['control','jobs','designer','applications','approvals'],
  MAPPING_EDITOR:['designer','jobs','applications','approvals','control'],
  VIEWER:['jobs','control','designer','applications','approvals']
@@ -79,7 +99,7 @@ function orderedKeys(){
  let saved;
  try{saved=JSON.parse(localStorage.getItem(storageKey())||'null');}catch(_e){}
  const base=Array.isArray(saved)?saved:(DEFAULTS[access.role]||originalOrder);
- return [...new Set([...base,...originalOrder])].filter(k=>originalOrder.includes(k));
+ return [...new Set([...base,...originalOrder])].filter(k=>originalOrder.includes(k)&&(k!=='overviewPreview'||canOpenPreview()));
 }
 function saveOrder(keys){
  try{localStorage.setItem(storageKey(),JSON.stringify(keys));}
@@ -106,8 +126,10 @@ function paint(){
  const order=orderedKeys();
  for(const key of order){
   const tool=TOOLS.find(t=>t.key===key);
-  const permitted=access.permitted?.[tool.key]===true;
-  const configured=typeof links[tool.key]==='string'&&/^https:\/\//.test(links[tool.key]);
+  const previewOnly=key==='overviewPreview';
+  if(previewOnly&&!canOpenPreview())continue;
+  const permitted=previewOnly||access.permitted?.[tool.key]===true;
+  const configured=previewOnly||(typeof links[tool.key]==='string'&&/^https:\/\//.test(links[tool.key]));
   const card=document.createElement('article');
   card.className='card '+(!permitted?'locked':!configured?'pending':'');
   card.dataset.key=key;card.draggable=true;
@@ -146,7 +168,10 @@ function paint(){
   button.className='action';button.type='button';button.draggable=false;
   button.textContent=!permitted?'🔒 ACCESS RESTRICTED':!configured?'AWAITING LINK':tool.button;
   button.disabled=!permitted||!configured;
-  button.addEventListener('click',()=>window.parent.postMessage({type:'FAIR_DASHBOARD_V1_NAVIGATE',key:tool.key},'*'));
+  button.addEventListener('click',()=>{
+   if(previewOnly){openPreview();return;}
+   window.parent.postMessage({type:'FAIR_DASHBOARD_V1_NAVIGATE',key:tool.key},'*');
+  });
   card.append(heading,button);root.append(card);
  }
 }
@@ -154,6 +179,7 @@ window.addEventListener('message',event=>{
  if(event.source!==window.parent)return;
  const msg=event.data;if(msg?.type!=='FAIR_DASHBOARD_V1_DATA')return;
  access=msg.access||{permitted:{}};links=msg.links||{};
+ if(!canOpenPreview()&&overviewDialog.open)overviewDialog.close();
  document.getElementById('status').textContent=access.role?('Access: '+access.role.replaceAll('_',' ')):'Sign in / access not granted';
  paint();
 });
