@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bampton Fair | Pitch Designer V15.3</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bampton Fair | Pitch Designer V15.3.1</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyo3E8zGdDHg5xg=" crossorigin="">
 <style>
 :root{--orange:#f58220;--ink:#111417;--panel:#202529;--edge:#3b454b;--muted:#b6c0c5;--cyan:#00d6d6}*{box-sizing:border-box}html,body{height:100%;margin:0;font-family:Arial,sans-serif;color:#fff;background:var(--ink)}header{height:75px;background:var(--orange);color:#101010;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;gap:12px}header h1{font-weight:900;font-size:clamp(19px,3vw,29px);margin:3px 0}header small{font-weight:800;letter-spacing:.8px}.tag{font-size:11px;font-weight:bold;border:1px solid #1d1d1d;border-radius:30px;padding:7px 10px}.shell{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;height:calc(100% - 75px)}aside{background:var(--panel);padding:15px;overflow-y:auto}aside.left{border-right:1px solid var(--edge)}aside.right{border-left:1px solid var(--edge)}#map{height:100%;width:100%;background:#d9dcd8}.mapwrap{position:relative;min-height:400px}.hint{position:absolute;top:12px;left:50px;z-index:800;background:#151719e8;border:1px solid #3b454b;border-radius:8px;font-size:12px;padding:9px 12px;pointer-events:none}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.field{margin:12px 0}label{display:block;font-size:12px;color:var(--muted);margin:0 0 5px}input,select{font:inherit;width:100%;color:#fff;background:#14191b;border:1px solid #576069;padding:10px;border-radius:7px}input:focus{outline:2px solid var(--orange)}button{font:inherit;border:0;background:var(--orange);color:#151719;border-radius:8px;padding:10px 12px;font-weight:bold;cursor:pointer}button.secondary{color:white;background:#3d464c}button.ghost{color:white;background:transparent;border:1px solid #68727a}button:disabled{cursor:not-allowed;opacity:.4}.small{font-size:12px}.muted{color:var(--muted)}.section-title{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--orange);margin:4px 0 12px}.pitchitem{display:block;text-align:left;width:100%;padding:13px;margin-bottom:7px;background:#30373b;color:white;border:1px solid #566067}.pitchitem.selected{border:2px solid var(--orange);background:#4d3826}
@@ -95,7 +95,7 @@ html:fullscreen{overflow:auto;background:var(--ink)}
   html:fullscreen .mapwrap,html:fullscreen aside{min-height:0}
 }
 </style></head><body>
-<header><div><small>BAMPTON TOWN COUNCIL · DEVELOPMENT</small><h1>FAIR PITCH DESIGNER</h1></div><div class="row"><div class="tag">V15.3 · FULL SCREEN</div><a id="fairDashboardLink" href="https://www.bamptoncharterfair.org.uk/fair-dashboard" target="_top" rel="noopener" title="Return to Fair Dashboard" style="display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:9px 12px;border-radius:8px;background:#292e32;color:white;border:1px solid #eee;text-decoration:none;font-weight:800">⌂ Fair Dashboard</a><button id="refreshDesigner" type="button" title="Reload only the embedded map, not the Wix page" style="background:#111417;color:#fff;border:1px solid #fff;padding:9px 12px;white-space:nowrap">↻ Refresh Map</button><button id="designerFullscreen" type="button" aria-pressed="false" title="Fill the screen with the Pitch Designer" hidden>⛶ Full screen</button></div></header><div id="designerFullscreenStatus" role="status" hidden></div>
+<header><div><small>BAMPTON TOWN COUNCIL · DEVELOPMENT</small><h1>FAIR PITCH DESIGNER</h1></div><div class="row"><div class="tag">V15.3.1 · FULL SCREEN</div><a id="fairDashboardLink" href="https://www.bamptoncharterfair.org.uk/fair-dashboard" target="_top" rel="noopener" title="Return to Fair Dashboard" style="display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:9px 12px;border-radius:8px;background:#292e32;color:white;border:1px solid #eee;text-decoration:none;font-weight:800">⌂ Fair Dashboard</a><button id="refreshDesigner" type="button" title="Reload only the embedded map, not the Wix page" style="background:#111417;color:#fff;border:1px solid #fff;padding:9px 12px;white-space:nowrap">↻ Refresh Map</button><button id="designerFullscreen" type="button" aria-pressed="false" title="Fill the screen with the Pitch Designer" hidden>⛶ Full screen</button></div></header><div id="designerFullscreenStatus" role="status" hidden></div>
 <div class="shell">
 <aside class="left"><div class="section-title">Private OS MasterMap</div><div class="os-load"><label for="osLocalFile">Load your council-licensed local map file (SVG)</label><input id="osLocalFile" type="file" accept=".svg,image/svg+xml"/><div id="osLocalStatus" class="small muted" role="status">V9 full Fair route: Brook Street, Castle Street, Luke Street to the War Memorial. Load your local SVG. OpenStreetMap fallback remains available. Optionally remember it only in this browser, never GitHub or Wix CMS.</div><button id="rememberOs" class="secondary" type="button" style="width:100%;margin:8px 0">Remember OS map on this device</button>
 <button id="forgetOs" class="ghost" type="button" style="width:100%;margin:4px 0">Forget locally remembered OS map</button>
@@ -1301,8 +1301,6 @@ document.addEventListener('keydown',e=>{
 displayFacilities();drawFacilities();
 
 render();scheduleMapResize(); // V11: fixed overlay label hidden unless selected and zoomed in; polygon always scales.
-})();
-
 const designerFullscreenButton=$('designerFullscreen');
 const designerFullscreenStatus=$('designerFullscreenStatus');
 const designerFullscreenRoot=document.documentElement;
@@ -1334,4 +1332,6 @@ if(requestDesignerFullscreen&&exitDesignerFullscreen){
   document.addEventListener('fullscreenchange',syncDesignerFullscreen);
   document.addEventListener('webkitfullscreenchange',syncDesignerFullscreen);
 }
+
+})();
 </script></body></html>
